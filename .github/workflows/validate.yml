@@ -1,0 +1,17 @@
+name: validate
+on: {push: {branches: ['validate/**']}}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: {fail-fast: false, matrix: {src: [upstream, fixed]}}
+    env: {MIX_ENV: test, RUSTLER_NIF_VERSION: '2.16'}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: erlef/setup-beam@v1
+        with: {elixir-version: '1.18.3', otp-version: '27.2'}
+      - if: matrix.src == 'upstream'
+        run: git fetch --depth=1 origin master && git checkout FETCH_HEAD -- native
+      - run: mix deps.get && mix test
+      - if: always()
+        run: cd native/sorted_set_nif && cargo test
